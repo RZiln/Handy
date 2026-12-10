@@ -1,10 +1,14 @@
 {
 const app = document.getElementById('app'), live = document.getElementById('live');
-const KEY = 'handy-receipt';
+const KEY = 'handy-receipt-lt'; // new key: receipts saved by the English build are not shown
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const $ = id => document.getElementById(id);
 const say = (id, msg) => { const el = $(id); if (el) el.textContent = msg; };
 const slotText = s => `${s.day}, ${s.time}`;
+const eur = n => `${n}\u00a0€`;
+// Lithuanian plural: 1, 21 → one; 2–9, 22 → few; 0, 10–20 → many
+const plural = (n, one, few, many) => n % 10 === 1 && n % 100 !== 11 ? one : n % 10 > 1 && (n % 100 < 10 || n % 100 > 20) ? few : many;
+const reviews = n => `${n} ${plural(n, 'atsiliepimas', 'atsiliepimai', 'atsiliepimų')}`;
 
 const svg = d => `<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
@@ -16,9 +20,9 @@ const ICONS = {
   other: svg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'),
 };
 const SAMPLES = {
-  sink: ['images/sample-sink.svg', 'Sink with the old tap'],
-  cupboard: ['images/sample-cupboard.svg', 'Cupboard under the sink'],
-  wall: ['images/sample-wall.svg', 'Wall to paint'],
+  sink: ['images/sample-sink.svg', 'Kriauklė su senu maišytuvu'],
+  cupboard: ['images/sample-cupboard.svg', 'Spintelė po kriaukle'],
+  wall: ['images/sample-wall.svg', 'Dažoma siena'],
 };
 
 const fresh = () => ({ step: 1, cat: '', job: '', desc: '', hood: '', timing: '', photos: [], m: {}, unknown: {},
@@ -36,42 +40,42 @@ const picked = () => S.quotes.find(q => q.id === S.pick);
 
 function problems(r = S) {
   const p = [];
-  if (!job(r)) p.push(['Choose the type of work', 1, 'cat']);
-  if (!r.desc.trim()) p.push(['Describe the job', 2, 'desc']);
-  if (!r.hood) p.push(['Choose your neighbourhood', 2, 'hood']);
-  if (!r.timing) p.push(['Choose when you need it', 2, 'timing']);
+  if (!job(r)) p.push(['Pasirinkite darbo tipą', 1, 'cat']);
+  if (!r.desc.trim()) p.push(['Aprašykite darbą', 2, 'desc']);
+  if (!r.hood) p.push(['Pasirinkite mikrorajoną', 2, 'hood']);
+  if (!r.timing) p.push(['Pasirinkite, kada reikia', 2, 'timing']);
   return p;
 }
 
 // ---------- shared pieces ----------
-const head = (n, title, sub = '') => `<p class="step">Step ${n} of 5</p><h1 tabindex="-1">${title}</h1>${sub}`;
+const head = (n, title, sub = '') => `<p class="step">${n} žingsnis iš 5</p><h1 tabindex="-1">${title}</h1>${sub}`;
 
 function areaText(r = S) {
   const a = unitsFor(job(r), measures(r));
-  return a ? `Wall area: ${a} m²` : 'Wall area unknown. Painters will quote a priced assessment visit.';
+  return a ? `Sienos plotas: ${lt(a)} m²` : 'Sienos plotas nežinomas. Dažytojai pasiūlys apmokamą apžiūros vizitą.';
 }
 
 function summary(r = S) {
   const c = cat(r.cat), j = job(r), m = measures(r);
   const rows = [
-    ['Work', c ? (j ? `${c.label} · ${j.label}` : c.label) : ''],
-    ['Description', r.desc.trim()],
-    ['Neighbourhood', r.hood && `${r.hood}, Vilnius`],
-    ['Timing', r.timing],
+    ['Darbas', c ? (j ? `${c.label} · ${j.label}` : c.label) : ''],
+    ['Aprašymas', r.desc.trim()],
+    ['Mikrorajonas', r.hood && `${r.hood}, Vilnius`],
+    ['Laikas', r.timing],
     ...(j?.fields || []).map(f => [FIELDS[f].label,
-      r.unknown[f] ? "I don't know" : m[f] ? `${m[f]} ${FIELDS[f].unit}` : 'Not given']),
+      r.unknown[f] ? 'Nežinau' : m[f] ? `${m[f]} ${FIELDS[f].unit}` : 'Nenurodyta']),
   ];
-  if (j?.unit === 'area') { const a = unitsFor(j, m); rows.push(['Wall area', a ? `${a} m²` : 'Unknown: assessment visit']); }
+  if (j?.unit === 'area') { const a = unitsFor(j, m); rows.push(['Sienos plotas', a ? `${lt(a)} m²` : 'Nežinomas: apžiūros vizitas']); }
   const photos = r.photos.length
     ? `<div class="thumbs">${r.photos.map(p => `<img src="${esc(p.url)}" alt="${esc(p.name)}">`).join('')}</div>`
-    : '<span class="muted">None</span>';
-  return `<dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v ? esc(v) : '<span class="muted">Not added yet</span>'}</dd>`).join('')}<dt>Photos</dt><dd>${photos}</dd></dl>`;
+    : '<span class="muted">Nėra</span>';
+  return `<dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v ? esc(v) : '<span class="muted">Dar nepridėta</span>'}</dd>`).join('')}<dt>Nuotraukos</dt><dd>${photos}</dd></dl>`;
 }
 
-const withSummary = (body, title = 'Your request', extra = '', open = false, after = '') => `<div class="layout">
+const withSummary = (body, title = 'Jūsų užklausa', extra = '', open = false, after = '') => `<div class="layout">
   <section>${body}</section>
   <aside class="sum${open || S.sumOpen ? ' open' : ''}${open ? ' fixed' : ''}" aria-label="${title}">
-    <button type="button" class="sum-toggle" data-act="sum" aria-expanded="${S.sumOpen}">${S.sumOpen ? 'Hide request' : 'View request'}</button>
+    <button type="button" class="sum-toggle" data-act="sum" aria-expanded="${S.sumOpen}">${S.sumOpen ? 'Slėpti užklausą' : 'Peržiūrėti užklausą'}</button>
     <div class="sum-body"><h2>${title}</h2><div id="sum">${summary()}</div>${extra}</div>
   </aside></div>${after}`;
 const refreshSummary = () => { const el = $('sum'); if (el) el.innerHTML = summary(); };
@@ -80,38 +84,38 @@ const refreshSummary = () => { const el = $('sum'); if (el) el.innerHTML = summa
 function jobsHTML() {
   const c = cat();
   if (!c) return '';
-  return `<fieldset class="field"><legend>${c.label}: what needs doing?</legend><div class="chips">${c.jobs.map(j =>
+  return `<fieldset class="field"><legend>${c.label}: ką reikia padaryti?</legend><div class="chips">${c.jobs.map(j =>
     `<label class="chip"><input type="radio" name="job" value="${j.id}"${S.job === j.id ? ' checked' : ''}><span>${j.label}</span></label>`).join('')}</div></fieldset>`;
 }
 
-const screen1 = () => withSummary(`${head(1, 'What do you need help with?')}
-  <fieldset class="tiles"><legend class="sr">Type of work</legend>${CATS.map(c =>
+const screen1 = () => withSummary(`${head(1, 'Kokios pagalbos jums reikia?')}
+  <fieldset class="tiles"><legend class="sr">Darbo tipas</legend>${CATS.map(c =>
     `<label class="tile"><input type="radio" name="cat" value="${c.id}"${S.cat === c.id ? ' checked' : ''}>${ICONS[c.id]}<span>${c.label}</span></label>`).join('')}</fieldset>
   <div id="jobs">${jobsHTML()}</div>
   <p class="err" id="err" role="alert"></p>
-  <div class="actions"><span></span><button type="button" class="btn primary" data-act="next1">Continue</button></div>`);
+  <div class="actions"><span></span><button type="button" class="btn primary" data-act="next1">Tęsti</button></div>`);
 
 // ---------- screen 2: describe the job ----------
 const photosHTML = () => S.photos.length
   ? `<ul class="photos">${S.photos.map(p => `<li><img src="${esc(p.url)}" alt="${esc(p.name)}"><span>${esc(p.name)}</span>
-      <button type="button" class="btn small ghost" data-act="rm" data-id="${p.id}" aria-label="Remove photo ${esc(p.name)}">Remove</button></li>`).join('')}</ul>`
-  : '<p class="muted">No photos yet. They are optional but help contractors quote accurately.</p>';
+      <button type="button" class="btn small ghost" data-act="rm" data-id="${p.id}" aria-label="Pašalinti nuotrauką ${esc(p.name)}">Pašalinti</button></li>`).join('')}</ul>`
+  : '<p class="muted">Nuotraukų dar nėra. Jos nebūtinos, bet padeda meistrams tiksliau įvertinti kainą.</p>';
 
-const screen2 = () => withSummary(`${head(2, 'Describe the job', `<p class="lede">${cat().label} · ${job().label}</p>`)}
-  <div class="field"><label for="desc">What needs doing?</label>
-    <textarea id="desc" rows="4" aria-describedby="e-desc" placeholder="What is broken or needs doing, and anything the contractor should know.">${esc(S.desc)}</textarea>
+const screen2 = () => withSummary(`${head(2, 'Aprašykite darbą', `<p class="lede">${cat().label} · ${job().label}</p>`)}
+  <div class="field"><label for="desc">Ką reikia padaryti?</label>
+    <textarea id="desc" rows="4" aria-describedby="e-desc" placeholder="Kas sugedo ar ką reikia padaryti, ir ką meistras turėtų žinoti.">${esc(S.desc)}</textarea>
     <p class="err" id="e-desc"></p></div>
-  <div class="field"><label for="hood">Neighbourhood in Vilnius</label>
-    <select id="hood" aria-describedby="e-hood"><option value="">Choose a neighbourhood</option>${HOODS.map(h => `<option${S.hood === h ? ' selected' : ''}>${h}</option>`).join('')}</select>
+  <div class="field"><label for="hood">Mikrorajonas Vilniuje</label>
+    <select id="hood" aria-describedby="e-hood"><option value="">Pasirinkite mikrorajoną</option>${HOODS.map(h => `<option${S.hood === h ? ' selected' : ''}>${h}</option>`).join('')}</select>
     <p class="err" id="e-hood"></p></div>
-  <fieldset class="field" aria-describedby="e-timing"><legend>When do you need it?</legend><div class="chips">${TIMINGS.map(t =>
+  <fieldset class="field" aria-describedby="e-timing"><legend>Kada jums reikia?</legend><div class="chips">${TIMINGS.map(t =>
     `<label class="chip"><input type="radio" name="timing" value="${esc(t)}"${S.timing === t ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>
     <p class="err" id="e-timing"></p></fieldset>
-  <fieldset class="field"><legend>Photos <span class="muted">(optional)</span></legend>
-    <div class="row"><input type="file" id="files" class="sr" multiple accept="image/*"><label for="files" class="btn">Add photos</label>
-    ${cat().samples ? '<button type="button" class="btn ghost" data-act="samples">Use sample photos</button>' : ''}</div>
+  <fieldset class="field"><legend>Nuotraukos <span class="muted">(nebūtina)</span></legend>
+    <div class="row"><input type="file" id="files" class="sr" multiple accept="image/*"><label for="files" class="btn">Pridėti nuotraukų</label>
+    ${cat().samples ? '<button type="button" class="btn ghost" data-act="samples">Naudoti pavyzdines nuotraukas</button>' : ''}</div>
     <div id="photos">${photosHTML()}</div></fieldset>
-  <div class="actions"><button type="button" class="btn ghost" data-act="go" data-to="1">Back</button><button type="button" class="btn primary" data-act="next2">Continue</button></div>`);
+  <div class="actions"><button type="button" class="btn ghost" data-act="go" data-to="1">Atgal</button><button type="button" class="btn primary" data-act="next2">Tęsti</button></div>`);
 
 // ---------- screen 3: measurements and review ----------
 function screen3() {
@@ -121,16 +125,16 @@ function screen3() {
     return `<div class="field"><label for="f-${f}">${F.label}</label>
       <div class="unit"><input id="f-${f}" data-f="${f}" type="text" inputmode="decimal" autocomplete="off" value="${esc(S.m[f] || '')}"${unk ? ' disabled' : ''}${F.hint ? ` aria-describedby="h-${f}"` : ''}><span>${F.unit}</span></div>
       ${F.hint ? `<p class="hint" id="h-${f}">${F.hint}</p>` : ''}
-      <label class="check"><input type="checkbox" data-unk="${f}"${unk ? ' checked' : ''}> I don't know</label></div>`;
+      <label class="check"><input type="checkbox" data-unk="${f}"${unk ? ' checked' : ''}> Nežinau</label></div>`;
   }).join('');
-  return withSummary(`${head(3, 'Measurements', `<p class="lede">${cat().label} · ${j.label}. All optional: skip anything you don't know.</p>`)}
-    ${fields ? `<div class="measures">${fields}</div>` : '<p>No measurements needed for this job.</p>'}
+  return withSummary(`${head(3, 'Matmenys', `<p class="lede">${cat().label} · ${j.label}. Visi laukai nebūtini: praleiskite, ko nežinote.</p>`)}
+    ${fields ? `<div class="measures">${fields}</div>` : '<p>Šiam darbui matmenų nereikia.</p>'}
     ${j.unit === 'area' ? `<p class="area" id="area" aria-live="polite">${areaText()}</p>` : ''}`,
-  'Review your request',
-  `<p class="edits"><button type="button" class="link" data-act="go" data-to="2">Edit description, timing or photos</button>
-   <button type="button" class="link" data-act="go" data-to="1">Change type of work</button></p>`, true,
+  'Peržiūrėkite užklausą',
+  `<p class="edits"><button type="button" class="link" data-act="go" data-to="2">Keisti aprašymą, laiką ar nuotraukas</button>
+   <button type="button" class="link" data-act="go" data-to="1">Keisti darbo tipą</button></p>`, true,
   `<div class="errs" id="errs" role="alert" tabindex="-1"></div>
-  <div class="actions"><button type="button" class="btn ghost" data-act="go" data-to="2">Back</button><button type="button" class="btn primary" data-act="submit">Get demo quotes</button></div>`);
+  <div class="actions"><button type="button" class="btn ghost" data-act="go" data-to="2">Atgal</button><button type="button" class="btn primary" data-act="submit">Gauti demonstracinius pasiūlymus</button></div>`);
 }
 
 // ---------- screen 4: compare quotes ----------
@@ -138,13 +142,13 @@ const SORTS = { arrival: () => 0, price: (a, b) => a.total - b.total, rating: (a
 
 const card = (q, pending, isNew) => `<li class="card${pending ? ' pending' : ''}${isNew ? ' arrive' : ''}${S.pick === q.id ? ' sel' : ''}"${pending ? ' aria-hidden="true"' : ''}>
   <div class="card-top"><div class="who"><span class="avatar" aria-hidden="true">${q.name.split(' ').map(w => w[0]).join('')}</span>
-    <div><h2>${esc(q.name)}</h2><p class="muted">${q.trade} · <span aria-hidden="true">★</span> ${q.rating} <span class="sr">out of 5</span> <span class="nw">(${q.reviews} reviews)</span></p></div></div>
-    <p class="price">€${q.total}${q.assess ? '<small>assessment visit</small>' : ''}</p></div>
-  <p class="when"><span class="muted">Earliest</span> <strong>${slotText(q.slots[0])}</strong></p>
+    <div><h2>${esc(q.name)}</h2><p class="muted">${q.trade} · <span aria-hidden="true">★</span> ${lt(q.rating)} <span class="sr">iš 5</span> <span class="nw">(${reviews(q.reviews)})</span></p></div></div>
+    <p class="price">${eur(q.total)}${q.assess ? '<small>apžiūros vizitas</small>' : ''}</p></div>
+  <p class="when"><span class="muted">Anksčiausiai</span> <strong>${slotText(q.slots[0])}</strong></p>
   <p class="pitch">${esc(q.pitch)}</p>
   <p class="scope">${esc(q.scope)}${q.note ? ` <em>${esc(q.note)}</em>` : ''}</p>
   <ul class="inc">${q.includes.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
-  <button type="button" class="btn pick" data-act="pick" data-id="${q.id}" data-k="pick-${q.id}" aria-pressed="${S.pick === q.id}">${S.pick === q.id ? 'Selected' : `Choose ${esc(q.name.split(' ')[0])}`}</button>
+  <button type="button" class="btn pick" data-act="pick" data-id="${q.id}" data-k="pick-${q.id}" aria-pressed="${S.pick === q.id}">${S.pick === q.id ? 'Pasirinkta' : `Pasirinkti<span class="sr"> ${esc(q.name)}</span>`}</button>
 </li>`;
 
 // Every card is in the DOM from the start (pending ones invisible), so arrivals never shift the layout.
@@ -158,30 +162,30 @@ function renderOffers(newId) {
   $('offers').innerHTML = offersHTML(newId);
   app.querySelectorAll('[data-act=sort]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.sort));
   const q = picked();
-  $('toBook').textContent = q ? `Continue with ${q.name} · €${q.total}` : 'Choose an offer to continue';
+  $('toBook').textContent = q ? `Tęsti: ${q.name} · ${eur(q.total)}` : 'Pasirinkite pasiūlymą';
   if (k) app.querySelector(`[data-k="${k}"]`)?.focus();
 }
 
 function screen4() {
   const r = S.req, j = job(r), a = j.unit === 'area' ? unitsFor(j, r.m) : null;
-  return `<p class="step">Step 4 of 5 · Demo offers</p><h1 tabindex="-1">${j.label}</h1>
-  <p class="lede">${esc(r.hood)}, Vilnius · ${esc(r.timing)}${a ? ` · ${a} m²` : ''}</p>
-  <div class="row sortbar" role="group" aria-label="Sort offers"><span class="muted">Sort by</span>${[['arrival', 'Arrival'], ['price', 'Price'], ['rating', 'Rating']].map(([v, l]) =>
+  return `<p class="step">4 žingsnis iš 5 · Demonstraciniai pasiūlymai</p><h1 tabindex="-1">${j.label}</h1>
+  <p class="lede">${esc(r.hood)}, Vilnius · ${esc(r.timing)}${a ? ` · ${lt(a)} m²` : ''}</p>
+  <div class="row sortbar" role="group" aria-label="Rikiuoti pasiūlymus"><span class="muted">Rikiuoti pagal</span>${[['arrival', 'Gavimą'], ['price', 'Kainą'], ['rating', 'Įvertinimą']].map(([v, l]) =>
     `<button type="button" class="btn small ghost" data-act="sort" data-v="${v}" data-k="sort-${v}" aria-pressed="${S.sort === v}">${l}</button>`).join('')}</div>
   <ol class="offers" id="offers">${offersHTML()}</ol>
   <p class="err" id="err" role="alert"></p>
-  <div class="actions"><button type="button" class="btn ghost" data-act="go" data-to="3">Edit request</button>
-    <button type="button" class="btn primary" data-act="toBook" id="toBook">Choose an offer to continue</button></div>`;
+  <div class="actions"><button type="button" class="btn ghost" data-act="go" data-to="3">Redaguoti užklausą</button>
+    <button type="button" class="btn primary" data-act="toBook" id="toBook">Pasirinkite pasiūlymą</button></div>`;
 }
 
 const stopArrivals = () => { timers.forEach(clearTimeout); timers = []; };
 function startArrivals() {
   stopArrivals();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    S.shown = S.quotes.length; renderOffers(); live.textContent = `${S.shown} demo offers ready`; return;
+    S.shown = S.quotes.length; renderOffers(); live.textContent = 'Visi demonstraciniai pasiūlymai gauti'; return;
   }
   S.quotes.forEach((q, i) => timers.push(setTimeout(() => {
-    S.shown = i + 1; renderOffers(q.id); live.textContent = `Offer from ${q.name}: €${q.total}`;
+    S.shown = i + 1; renderOffers(q.id); live.textContent = `Naujas pasiūlymas: ${q.name}, ${eur(q.total)}`;
   }, 500 + i * 1000)));
 }
 
@@ -194,35 +198,35 @@ function makeReceipt(q) {
 }
 
 const facts = rc => `<dl class="facts">
-  <dt>Contractor</dt><dd>${esc(rc.name)}, ${esc(rc.trade)} · ★ ${esc(rc.rating)} (${esc(rc.reviews)} reviews)</dd>
-  <dt>Appointment</dt><dd><strong>${esc(rc.appointment)}</strong></dd>
-  <dt>Work</dt><dd>${esc(rc.work)}</dd>
-  <dt>Agreed scope</dt><dd>${esc(rc.scope)}${rc.note ? ` ${esc(rc.note)}` : ''}</dd>
-  <dt>Included</dt><dd>${esc([].concat(rc.includes).join(', '))}</dd>
-  <dt>Your note</dt><dd>${esc(rc.desc)}</dd>
-  <dt>Location</dt><dd>${esc(rc.hood)}, Vilnius</dd>
-  <dt class="total">Agreed total</dt><dd class="total">€${esc(rc.total)}</dd></dl>`;
+  <dt>Kas atvyks</dt><dd>${esc(rc.name)}, ${esc(rc.trade)} · ★ ${esc(lt(+rc.rating))} (${esc(reviews(+rc.reviews))})</dd>
+  <dt>Vizito laikas</dt><dd><strong>${esc(rc.appointment)}</strong></dd>
+  <dt>Darbas</dt><dd>${esc(rc.work)}</dd>
+  <dt>Sutarti darbai</dt><dd>${esc(rc.scope)}${rc.note ? ` ${esc(rc.note)}` : ''}</dd>
+  <dt>Įskaičiuota</dt><dd>${esc([].concat(rc.includes).join(', '))}</dd>
+  <dt>Jūsų pastaba</dt><dd>${esc(rc.desc)}</dd>
+  <dt>Vieta</dt><dd>${esc(rc.hood)}, Vilnius</dd>
+  <dt class="total">Sutarta kaina</dt><dd class="total">${esc(eur(rc.total))}</dd></dl>`;
 
 function screen5() {
   const q = picked();
   if (!q.slots.some(s => s.id === S.slot)) S.slot = q.slots[0].id;
-  return `${head(5, `Book ${esc(q.name)}`)}<div class="layout"><section>
-    <fieldset class="field"><legend>Choose a time</legend><div class="slots">${q.slots.map(s =>
+  return `${head(5, `Rezervuoti vizitą: ${esc(q.name)}`)}<div class="layout"><section>
+    <fieldset class="field"><legend>Pasirinkite laiką</legend><div class="slots">${q.slots.map(s =>
       `<label class="slot"><input type="radio" name="slot" value="${s.id}"${S.slot === s.id ? ' checked' : ''}><span><strong>${s.day}</strong> ${s.time}</span></label>`).join('')}</div></fieldset>
-    <p class="muted">This is a demo booking. Nobody will visit and nothing is charged.</p>
-  </section><aside class="sum open fixed" aria-label="Job and price"><div class="sum-body"><h2>Job and price</h2><div id="book">${facts(makeReceipt(q))}</div></div></aside></div>
-  <div class="actions"><button type="button" class="btn ghost" data-act="go" data-to="4">Back to offers</button>
-    <button type="button" class="btn primary" data-act="confirm">Confirm demo booking</button></div>`;
+    <p class="muted">Tai demonstracinė rezervacija. Niekas neatvyks ir nieko nebus nuskaičiuota.</p>
+  </section><aside class="sum open fixed" aria-label="Darbas ir kaina"><div class="sum-body"><h2>Darbas ir kaina</h2><div id="book">${facts(makeReceipt(q))}</div></div></aside></div>
+  <div class="actions"><button type="button" class="btn ghost" data-act="go" data-to="4">Atgal į pasiūlymus</button>
+    <button type="button" class="btn primary" data-act="confirm">Patvirtinti demonstracinę rezervaciją</button></div>`;
 }
 
 // ---------- screen 6: receipt ----------
 const screen6 = () => { const rc = S.receipt; return `<div class="receipt">
-  <p class="step">Demo booking confirmed</p>
-  <h1 tabindex="-1">${esc(rc.name)} is coming on ${esc(rc.appointment)}</h1>
-  <p class="ref">Booking reference <strong>${esc(rc.ref)}</strong></p>
+  <p class="step">Demonstracinė rezervacija patvirtinta</p>
+  <h1 tabindex="-1">${esc(rc.name)} atvyks: ${esc(rc.appointment)}</h1>
+  <p class="ref">Rezervacijos numeris <strong>${esc(rc.ref)}</strong></p>
   ${facts(rc)}
-  <p class="muted">Saved in this browser, so it stays after a refresh. Demo only: nothing is charged.</p>
-  <button type="button" class="btn primary" data-act="restart">Start another request</button></div>`; };
+  <p class="muted">Išsaugota šioje naršyklėje, todėl išliks atnaujinus puslapį. Tik demonstracija: nieko nenuskaičiuojama.</p>
+  <button type="button" class="btn primary" data-act="restart">Pradėti naują užklausą</button></div>`; };
 
 // ---------- navigation and events ----------
 const SCREENS = [null, screen1, screen2, screen3, screen4, screen5, screen6];
@@ -252,9 +256,9 @@ app.addEventListener('click', e => {
     S.sumOpen = !S.sumOpen;
     b.closest('.sum').classList.toggle('open', S.sumOpen);
     b.setAttribute('aria-expanded', S.sumOpen);
-    b.textContent = S.sumOpen ? 'Hide request' : 'View request';
+    b.textContent = S.sumOpen ? 'Slėpti užklausą' : 'Peržiūrėti užklausą';
   }
-  else if (act === 'next1') job() ? go(2) : say('err', 'Choose a type of work and a job to continue.');
+  else if (act === 'next1') job() ? go(2) : say('err', 'Pasirinkite darbo tipą ir darbą, kad galėtumėte tęsti.');
   else if (act === 'next2') showFieldErrors() || go(3);
   else if (act === 'samples') {
     for (const key of cat().samples) {
@@ -269,12 +273,12 @@ app.addEventListener('click', e => {
     S.photos = S.photos.filter(x => x !== p);
     $('photos').innerHTML = photosHTML(); refreshSummary();
     $('files').focus();
-    live.textContent = `Removed ${p.name}`;
+    live.textContent = `Pašalinta: ${p.name}`;
   }
   else if (act === 'submit') {
     const errs = problems();
     if (errs.length) {
-      $('errs').innerHTML = `<p>Before getting quotes:</p><ul>${errs.map(([msg, step]) =>
+      $('errs').innerHTML = `<p>Prieš gaunant pasiūlymus:</p><ul>${errs.map(([msg, step]) =>
         `<li><button type="button" class="link" data-act="go" data-to="${step}">${msg}</button></li>`).join('')}</ul>`;
       return $('errs').focus();
     }
@@ -284,7 +288,7 @@ app.addEventListener('click', e => {
   }
   else if (act === 'sort') { S.sort = b.dataset.v; renderOffers(); }
   else if (act === 'pick') { S.pick = b.dataset.id; say('err', ''); renderOffers(); }
-  else if (act === 'toBook') picked() ? go(5) : say('err', 'Choose one of the offers first.');
+  else if (act === 'toBook') picked() ? go(5) : say('err', 'Pirmiausia pasirinkite vieną iš pasiūlymų.');
   else if (act === 'confirm') {
     if (S.receipt) return; // a double-click books once
     S.receipt = { ...makeReceipt(picked()), ref: 'HD-' + Math.random().toString(36).slice(2, 7).toUpperCase() };

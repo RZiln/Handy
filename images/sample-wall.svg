@@ -7,7 +7,7 @@
   <rect x="380" y="300" width="200" height="100" rx="14" fill="#5f7f6b"/><rect x="370" y="330" width="220" height="60" rx="14" fill="#4e6d5a"/>
   <g stroke="#3a3a3a" stroke-width="3" fill="#3a3a3a" font-family="sans-serif" font-size="22" font-weight="700">
     <path d="M40 60H600" fill="none"/><path d="M40 50v20M600 50v20" fill="none"/>
-    <text x="320" y="44" text-anchor="middle" stroke="none">about 3 m</text>
+    <text x="320" y="44" text-anchor="middle" stroke="none">apie 3 m</text>
     <path d="M24 80V390" fill="none"/><path d="M14 80h20M14 390h20" fill="none"/>
     <text x="36" y="240" stroke="none">2 m</text>
   </g>
