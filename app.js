@@ -25,7 +25,7 @@ const SAMPLES = {
   wall: ['images/sample-wall.svg', 'Dažoma siena'],
 };
 
-const fresh = () => ({ step: 1, cat: '', job: '', desc: '', hood: '', timing: '', photos: [], m: {}, unknown: {},
+const fresh = () => ({ step: 0, cat: '', job: '', desc: '', hood: '', timing: '', photos: [], m: {}, unknown: {},
   req: null, quotes: [], shown: 0, sort: 'arrival', pick: '', slot: '', receipt: null, sumOpen: false, at: 0 });
 let S = fresh(), timers = [], pid = 0;
 try {
@@ -79,6 +79,37 @@ const withSummary = (body, title = 'Jūsų užklausa', extra = '', open = false,
     <div class="sum-body"><h2>${title}</h2><div id="sum">${summary()}</div>${extra}</div>
   </aside></div>${after}`;
 const refreshSummary = () => { const el = $('sum'); if (el) el.innerHTML = summary(); };
+
+// ---------- screen 0: homepage ----------
+const home = () => {
+  const demo = CATS[0].pros.map(p => ({ ...p, slot: SLOTS.find(s => s.id === p.slots[0]) }));
+  return `<section class="hero">
+    <div class="hero-text">
+      <h1 tabindex="-1">Aprašykite remontą vieną kartą. Gaukite kelis pasiūlymus.</h1>
+      <p class="lede">Pasirinkite darbą, pridėkite nuotraukų ir palyginkite Vilniaus meistrų kainas bei laikus. Užsakykite tą, kuris jums tinka labiausiai.</p>
+      <button type="button" class="btn primary big" data-act="go" data-to="1">Užsakyti meistrą</button>
+      <p class="muted small">Demonstracija: meistrai ir kainos išgalvoti, nieko nenuskaičiuojama.</p>
+    </div>
+    <div class="hero-pic" aria-hidden="true">
+      <p class="hero-job">Pakeisti maišytuvą · Žirmūnai</p>
+      ${demo.map(p => `<div class="mini"><span class="avatar">${p.name.split(' ').map(w => w[0]).join('')}</span>
+        <span><strong>${p.name}</strong><br><span class="muted">${p.slot.day}</span></span><b>${eur(p.prices.tap)}</b></div>`).join('')}
+    </div>
+  </section>
+  <section class="home-band">
+    <h2>Kokio darbo reikia?</h2>
+    <div class="tiles">${CATS.map(c => `<button type="button" class="tile" data-act="startCat" data-cat="${c.id}">${ICONS[c.id]}<span>${c.label}</span></button>`).join('')}</div>
+  </section>
+  <section class="home-band">
+    <h2>Kaip tai veikia</h2>
+    <ol class="how">
+      <li><strong>Aprašykite darbą</strong><span>Keli sakiniai, nuotraukos ir matmenys, jei juos žinote.</span></li>
+      <li><strong>Palyginkite pasiūlymus</strong><span>Matysite kainą, įvertinimą, anksčiausią laiką ir kas įskaičiuota.</span></li>
+      <li><strong>Užsakykite vizitą</strong><span>Pasirinkite laiką ir gaukite patvirtinimą su sutarta kaina.</span></li>
+    </ol>
+    <button type="button" class="btn primary" data-act="go" data-to="1">Pradėti užsakymą</button>
+  </section>`;
+};
 
 // ---------- screen 1: choose the work ----------
 function jobsHTML() {
@@ -229,7 +260,7 @@ const screen6 = () => { const rc = S.receipt; return `<div class="receipt">
   <button type="button" class="btn primary" data-act="restart">Pradėti naują užklausą</button></div>`; };
 
 // ---------- navigation and events ----------
-const SCREENS = [null, screen1, screen2, screen3, screen4, screen5, screen6];
+const SCREENS = [home, screen1, screen2, screen3, screen4, screen5, screen6];
 function render(moveFocus) {
   app.innerHTML = SCREENS[S.step]();
   if (moveFocus) { scrollTo(0, 0); app.querySelector('h1')?.focus({ preventScroll: true }); }
@@ -258,6 +289,7 @@ app.addEventListener('click', e => {
     b.setAttribute('aria-expanded', S.sumOpen);
     b.textContent = S.sumOpen ? 'Slėpti užklausą' : 'Peržiūrėti užklausą';
   }
+  else if (act === 'startCat') { if (S.cat !== b.dataset.cat) { S.cat = b.dataset.cat; S.job = ''; } go(1); }
   else if (act === 'next1') job() ? go(2) : say('err', 'Pasirinkite darbo tipą ir darbą, kad galėtumėte tęsti.');
   else if (act === 'next2') showFieldErrors() || go(3);
   else if (act === 'samples') {
@@ -330,6 +362,8 @@ app.addEventListener('input', e => {
   else return;
   refreshSummary();
 });
+
+document.getElementById('home').addEventListener('click', e => { e.preventDefault(); go(0); });
 
 render(false);
 }
