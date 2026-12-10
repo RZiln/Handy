@@ -1,0 +1,154 @@
+/* VOICE: calm, trustworthy, plain-spoken, like a good neighbour who fixes things.
+   IDEA: a job ticket that fills in as you go, then a row of signed quotes.
+   PICTURE: the working form and quote cards themselves; repair photos as previews.
+   COLOUR and TYPE: warm off-white, charcoal ink, deep green actions; Figtree.
+   LAYOUT: form left, request ticket right; stacked single column under 860px. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f2ea, #17150f);
+  --ink: light-dark(#262420, #efe9dd);
+  --muted: light-dark(#6a6358, #a9a193);
+  --card: light-dark(#fffdf9, #221f19);
+  --line: light-dark(#e2dacb, #3a352c);
+  --green: light-dark(#1e5b3e, #7ccfa4);
+  --btn: light-dark(#1e5b3e, #2e7b56);
+  --tint: light-dark(#e5efe7, #1d3127);
+  --err: light-dark(#a3261b, #ff9584);
+  --focus: light-dark(#b4541c, #ffb37a);
+}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 Figtree, system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x: clip }
+h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.08; margin: 0 0 10px; text-wrap: balance; outline: none }
+h2 { font-size: 19px; margin: 0 }
+p { margin: 0 0 12px }
+.muted { color: var(--muted) }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+:focus-visible, #files:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 2px }
+
+.top { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; justify-content: space-between; padding: 14px max(5vw, 16px); border-bottom: 1px solid var(--line); font-size: 14px }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 22px; color: var(--green) }
+main { max-width: 1160px; margin: 0 auto; padding: clamp(20px, 4vw, 48px) max(5vw, 16px) 72px }
+.step { color: var(--green); font-weight: 600; font-size: 14px; margin-bottom: 6px }
+.lede { color: var(--muted); font-size: 17px; margin-bottom: 24px }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 40px; align-items: start }
+.sum { position: sticky; top: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px }
+.sum h2 { margin-bottom: 12px }
+.sum-toggle { display: none }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; margin: 0; font-size: 15px }
+.facts dt { color: var(--muted) }
+.facts dd { margin: 0; overflow-wrap: anywhere }
+.facts .total { font-size: 20px; font-weight: 800; padding-top: 10px; border-top: 1px solid var(--line); color: var(--ink) }
+.thumbs { display: flex; flex-wrap: wrap; gap: 6px }
+.thumbs img { width: 56px; height: 44px; object-fit: cover; border-radius: 6px }
+.edits { display: grid; gap: 4px; margin: 14px 0 0 }
+.sum .facts { grid-template-columns: minmax(0, 1fr); gap: 0 }
+.sum .facts dt { font-size: 13px }
+.sum .facts dd { margin-bottom: 8px }
+.sum .facts dd.total { border-top: 0; padding-top: 0 }
+.nw { white-space: nowrap }
+
+fieldset { border: 0; padding: 0; margin: 0 }
+legend, label { font-weight: 600 }
+.field { margin: 0 0 22px }
+.field > label, .field > legend { display: block; margin-bottom: 8px }
+textarea, select, input[type=text] { width: 100%; font: inherit; font-size: 16px; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-height: 48px }
+input:disabled { opacity: .5 }
+.hint { color: var(--muted); font-size: 14px; margin: 6px 0 0 }
+.err { color: var(--err); font-size: 14px; margin: 6px 0 0; min-height: 0 }
+.err:empty { display: none }
+.errs:not(:empty) { border: 1px solid var(--err); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px }
+.errs ul { margin: 0; padding-left: 18px }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 26px }
+.tile, .chip, .slot { position: relative; cursor: pointer; background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; transition: border-color .15s, background .15s }
+.tile { display: grid; gap: 8px; justify-items: start; padding: 18px; font-size: 17px; color: var(--ink) }
+.tile svg { color: var(--green) }
+.tile input, .chip input, .slot input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.tile:has(:checked), .chip:has(:checked), .slot:has(:checked) { border-color: var(--green); background: var(--tint) }
+.tile:has(:focus-visible), .chip:has(:focus-visible), .slot:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px }
+.tile:hover, .chip:hover, .slot:hover { border-color: var(--green) }
+.chips { display: flex; flex-wrap: wrap; gap: 10px }
+.chip { padding: 11px 16px; min-height: 48px; font-weight: 500 }
+.check { display: inline-flex; gap: 8px; align-items: center; margin-top: 8px; font-weight: 500; min-height: 32px; cursor: pointer }
+.check input { width: 20px; height: 20px; accent-color: var(--btn) }
+
+.measures { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 20px }
+.unit { display: flex; align-items: center; gap: 10px }
+.unit input { max-width: 160px }
+.unit span { color: var(--muted) }
+.area { font-size: 20px; font-weight: 800; color: var(--green); margin: -4px 0 22px }
+
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px }
+.photos { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px }
+.photos li { display: grid; gap: 6px; font-size: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px }
+.photos img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px }
+.photos span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; border: 1.5px solid var(--green); background: var(--card); color: var(--green) }
+.btn.primary { background: var(--btn); border-color: var(--btn); color: #fff }
+.btn.primary:hover { filter: brightness(1.1) }
+.btn.ghost { border-color: var(--line); color: var(--ink); background: transparent }
+.btn.small { min-height: 40px; padding: 0 14px; font-size: 15px }
+.btn[aria-pressed=true] { background: var(--tint); border-color: var(--green); color: var(--green) }
+.link { background: none; border: 0; padding: 4px 0; font: inherit; color: var(--green); text-decoration: underline; cursor: pointer; text-align: left }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin-top: 28px }
+
+.sortbar { margin: 4px 0 18px }
+.offers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px }
+.card { display: flex; flex-direction: column; gap: 10px; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 20px; position: relative }
+.card.sel { border-color: var(--green); box-shadow: 0 0 0 3px var(--tint) }
+.card.pending { border-style: dashed; background: transparent }
+.card.pending > * { visibility: hidden }
+.card.pending::after { content: "Waiting for an offer…"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); animation: pulse 1.4s ease-in-out infinite }
+.card.arrive { animation: arrive .5s ease-out both }
+@keyframes arrive { from { opacity: 0; transform: translateY(14px) } }
+@keyframes pulse { 50% { opacity: .45 } }
+.card-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start }
+.who { display: flex; gap: 12px; align-items: center }
+.who p { margin: 0; font-size: 14px }
+.avatar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--tint); color: var(--green); font-weight: 800 }
+.price { font-size: 30px; font-weight: 800; line-height: 1; margin: 0; white-space: nowrap; text-align: right }
+.price small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 4px }
+.when { margin: 0; padding: 10px 12px; background: var(--tint); border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pitch { font-weight: 600; margin: 0 }
+.scope { font-size: 15px; margin: 0 }
+.scope em { color: var(--muted) }
+.inc { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0 0 6px }
+.inc li { font-size: 13px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 99px }
+.inc li::before { content: "✓ "; color: var(--green) }
+.pick { margin-top: auto }
+
+.slots { display: grid; gap: 10px }
+.slot { display: block; padding: 14px 16px; font-weight: 500 }
+.slot strong { margin-right: 8px }
+.receipt { max-width: 640px; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: clamp(20px, 4vw, 36px) }
+.ref { font-size: 18px; margin-bottom: 20px }
+.receipt .facts { margin-bottom: 20px }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 16px }
+  .sum { position: static; order: -1; padding: 0 }
+  .sum-toggle { display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 16px; font: inherit; font-weight: 600; color: var(--green); background: none; border: 0; cursor: pointer }
+  .sum-toggle::after { content: "▾" }
+  .sum.open .sum-toggle::after { content: "▴" }
+  .sum:not(.open) .sum-body { display: none }
+  .sum-body { padding: 4px 16px 16px }
+  .sum.fixed { order: 0 }
+  .sum.fixed .sum-toggle { display: none }
+  .sum.fixed .sum-body { padding: 16px }
+  .offers { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 600px) {
+  .actions { flex-direction: column-reverse }
+  .actions .btn { width: 100% }
+  .facts { grid-template-columns: minmax(0, 1fr); gap: 2px }
+  .facts dd { margin-bottom: 8px }
+  .facts dd.total { border-top: 0; padding-top: 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card.arrive, .card.pending::after { animation: none }
+  .tile, .chip, .slot { transition: none }
+}

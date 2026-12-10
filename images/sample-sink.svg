@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+  <defs>
+    <pattern id="t" width="64" height="40" patternUnits="userSpaceOnUse"><rect width="64" height="40" fill="#e9e4da"/><path d="M0 .5H64M.5 0V40" stroke="#cfc7b8" stroke-width="2"/></pattern>
+    <linearGradient id="steel" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#d9dde0"/><stop offset="1" stop-color="#9aa3a9"/></linearGradient>
+    <linearGradient id="bowl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7f8a91"/><stop offset="1" stop-color="#b9c1c6"/></linearGradient>
+  </defs>
+  <rect width="640" height="300" fill="url(#t)"/>
+  <rect x="380" y="40" width="200" height="140" rx="6" fill="#bcd6e0" stroke="#fff" stroke-width="10"/>
+  <path d="M380 40h200v140z" fill="#d7e8ee" opacity=".6"/>
+  <rect y="300" width="640" height="180" fill="#8a6a4a"/>
+  <rect y="290" width="640" height="26" fill="#3f3a36"/>
+  <rect x="120" y="300" width="400" height="18" rx="4" fill="url(#steel)"/>
+  <ellipse cx="320" cy="309" rx="170" ry="8" fill="url(#bowl)"/>
+  <rect x="290" y="276" width="60" height="18" rx="4" fill="#8d969c"/>
+  <path d="M310 278V170q0-34 34-34h40q20 0 20 20v26" fill="none" stroke="url(#steel)" stroke-width="18" stroke-linecap="round"/>
+  <rect x="300" y="230" width="40" height="16" rx="4" fill="#6f777c"/>
+  <circle cx="404" cy="196" r="4" fill="#6fb6d6"/>
+  <circle cx="404" cy="214" r="3" fill="#6fb6d6" opacity=".7"/>
+  <rect x="230" y="262" width="56" height="12" rx="6" fill="#8d969c"/>
+  <rect x="354" y="262" width="56" height="12" rx="6" fill="#8d969c"/>
+  <rect y="316" width="640" height="2" fill="#6b5139"/>
+  <path d="M320 330v150" stroke="#6b5139" stroke-width="4"/>
+  <rect x="290" y="380" width="8" height="40" rx="4" fill="#d8c7a8"/><rect x="342" y="380" width="8" height="40" rx="4" fill="#d8c7a8"/>
+</svg>
